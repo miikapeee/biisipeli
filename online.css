@@ -1,0 +1,45 @@
+a{color:inherit;text-decoration:none}
+a.brand{display:flex;align-items:center;gap:8px}
+#status{font-size:14px;color:var(--purple);text-align:right}
+#stage{margin-top:5px}
+#stage form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+label:not(.row){text-align:left;display:grid;gap:6px}
+#stage form button.primary{width:100%;font-size:18px}
+#stage small{display:block}
+#stage .row strong{text-align:left}
+#stage .players .row{flex-wrap:wrap}
+#stage .players button{padding:9px;font-size:14px;min-height:40px}
+#stage .players .link{width:auto}
+#stage .pin{font-size:50px;line-height:1;font-weight:900;letter-spacing:5px;color:var(--pink)}
+#code{text-align:center;letter-spacing:7px;font-size:28px;font-weight:700}
+.qr svg{width:min(190px,60vw);height:auto;display:block;margin:auto;border-radius:12px}
+#stage .tag{text-transform:none;letter-spacing:1px;font-size:16px}
+#stage .primary{justify-content:center}
+#stage progress{width:100%;height:13px;accent-color:var(--pink)}
+#stage .controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#stage .controls button{font-size:14px;min-height:44px}
+#stage .controls button:only-child{width:100%}
+#stage .panel h3{margin:8px auto}
+#stage .players{padding-block:8px}
+#stage .plain{background:none;border:none}
+#stage .warn{color:#ffb1b8}
+#stage .xs{font-size:14px}
+#stage select.vote{max-width:100%;width:100%}
+#stage .choose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#stage .choose button[aria-pressed=true]{background:#7040a6;outline:2px solid var(--pink)}
+dialog button{margin-top:12px}
+#stage .hostbox{border:1px dashed #ffffff47;padding:16px;border-radius:20px;display:grid;gap:12px}
+#stage .hostbox .tag{font-size:13px;text-transform:uppercase;letter-spacing:2px}
+#stage .list{font-size:14px;margin:12px auto}
+@media(min-width:850px){
+ body.tv .game{width:min(90%,1050px);font-size:24px}
+ .tv h2{font-size:clamp(48px,5vw,85px)}
+ .tv #stage .pin{font-size:80px}
+ .tv .qr svg{width:260px}
+ .tv #stage .players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .tv #stage .players .row{border:0}
+ .tv #stage .tag,.tv #stage p,.tv output{font-size:1.3em;max-width:90%}
+ .tv .lobby{display:flex;align-items:center;justify-content:space-evenly}
+ .tv .record{width:200px}
+}
+@media(max-width:380px){header #status{font-size:11px}.row select{font-size:14px}}

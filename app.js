@@ -52,9 +52,11 @@ function home(){
  return `<div class="hero"><section>${tag('<b class="bars">ıΙⅢΙı</b> Musiikkiseurapeli')}
  <h1>Kenen<br><em>biisi?</em></h1>
  <p>Valitkaa biisit salaa ja arvatkaa, kuka valitsi minkäkin.</p>
- <div class="facts">${icon('users')} 3–20 pelaajaa <i></i>${icon('phone')} Yksi laite</div>
- <div class="menu">${g?go('resume','Jatka peliä'):''}${btn('new',icon('play')+' Uusi peli'+icon('arrow'),g?'secondary':'primary')}
+ <div class="facts">${icon('users')} 3–20 pelaajaa <i></i>${icon('phone')} Yksi tai monta laitetta</div>
+ <div class="menu">${g?go('resume','Jatka peliä'):''}${btn('new',icon('play')+' Yksi laite'+icon('arrow'),g?'secondary':'primary')}
+ <div class="twins">${btn('multi',icon('users')+'Luo moninpeli')}${btn('join',icon('phone')+'Liity peliin')}</div>
  <div class="twins">${btn('help',icon('book')+'Peliohjeet')}${btn('bank',icon('stack')+'Kategoriat')}</div>
+ ${btn('display','Avaa yhteinen näyttö','link')}
  ${data.past.length?btn('past',icon('history')+' Pelihistoria','link'):''}</div></section>
  <img class="cover" src="cover.svg" alt=""></div>`
 }
@@ -202,6 +204,7 @@ async function copy(t){
 }
 
 function action(a){
+ if(['multi','join','display'].includes(a)){location.href='./moninpeli.html?'+a;return}
  const i=Number(a.match(/\d+$/)?.[0])
  if(a==='close')return modal.close()
  if(a==='help')return pop('Peliohjeet',`<ol><li>Lisätkää pelaajat ja valitkaa kategoriapaketit.</li><li>Lukekaa tehtävä yhdessä. Jokainen syöttää vuorollaan salaa kappaleen ja artistin.</li><li>Soittakaa sekoitetut biisit itse musiikkisovelluksesta. Ajastin on muistutus.</li><li>Arvatkaa jokaisen biisin jälkeen tai kaikki lopuksi. Lopuksi arvatessa jokaiselle jää yksi biisi. Valinta siirtyy, jos valitsette saman pelaajan uudelleen.</li><li>Oikeasta arvauksesta saa pisteen. Omasta biisistä ei saa pisteitä.</li></ol><p>Bonustilassa täydellisestä kierroksesta saa +2, yksin oikein arvatusta kappaleesta +1 ja tunnistamatta jääneestä omasta valinnasta +1.</p><small>Peli tallentaa tiedot vain tähän selaimeen. Etusivulle pääset yläkulman logosta.</small>${btn('close','Selvä','primary')}`)

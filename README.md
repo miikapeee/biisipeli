@@ -1,6 +1,6 @@
 # Kenen biisi?
 
-Suomenkielinen seurapeli 3–20 pelaajalle yhdellä laitteella.
+Suomenkielinen seurapeli 3–20 pelaajalle. Pelaa yhdellä laitteella tai omilla puhelimilla.
 
 [Pelaa selaimessa](https://miikapeee.github.io/biisipeli/)
 
@@ -10,7 +10,38 @@ Suomenkielinen seurapeli 3–20 pelaajalle yhdellä laitteella.
 4. Arvatkaa kappaleiden valitsijat yksi kerrallaan tai koko kierros kerralla.
 5. Paljastakaa vastaukset ja katsokaa pisteet.
 
-Peli tallentaa keskeneräiset valinnat, viimeisimmät porukat, omat kategoriat ja kymmenen pelin tulokset selaimen paikalliseen tallennustilaan. Valinnat piilotetaan käyttöliittymässä. Saman laitteen käyttäjät voivat päästä tietoihin käsiksi selaimen työkaluilla. Sivuston tietojen tyhjentäminen poistaa tallennukset.
+Yhden laitteen peli tallentaa keskeneräiset valinnat, viimeisimmät porukat, omat kategoriat ja kymmenen pelin tulokset selaimen paikalliseen tallennustilaan. Valinnat piilotetaan käyttöliittymässä. Saman laitteen käyttäjät voivat päästä tietoihin käsiksi selaimen työkaluilla. Sivuston tietojen tyhjentäminen poistaa tallennukset.
+
+## Moninpeli
+
+1. Valitse **Luo moninpeli**. Asetuksissa voit myös jättäytyä itse pois arvauksista.
+2. Kaverit skannaavat QR-koodin tai avaavat **Liity peliin** ja kirjoittavat kuusinumeroisen koodin. Pelaajat tarvitsevat omat selaimet ja internetyhteyden. Saman selaimen välilehdet jakavat pelaajatunnisteen.
+3. Halutessasi avaa **Yhteinen näyttö** erillisessä selaimessa. Hyväksy pyynnöt ja käynnistä kierros. Huone lukitaan pelin alkaessa.
+4. Isäntä ohjaa vaiheita ja musiikkia. Ajat ovat ohjeellisia. Puuttuvan vastauksen voi ohittaa. Kuunteluun tarvitaan vähintään kolme biisiä.
+5. Palaa katkenneeseen peliin samasta selaimesta. Jos isäntä on ollut poissa vähintään 90 sekuntia, pelaaja voi ottaa isännyyden. Sulje huone vasta kun kaikki ovat nähneet tulokset.
+
+### Palvelun käyttöönotto
+
+Käytä erillistä tyhjää Supabase Free -projektia. Ota anonyymit kirjautumiset käyttöön ja suorita [setup.sql](supabase/setup.sql) kerran SQL Editorissa. Tiedosto asentaa oman skeeman, pelifunktion, Realtime-ilmoitukset ja pg_cron-siivouksen. Aseta config.js-tiedostoon projektin URL ja vain julkinen sb_publishable_-avain. Salaista avainta ei tarvita.
+
+Moninpelissä Supabase käsittelee nimimerkit, valinnat, äänet ja pisteet. Asiakas saa vain oman näkymänsä pelitilasta. Realtime jakaa vain muutostiedon. Julkinen avain ei anna oikeutta lukea yksityisiä tauluja. Palvelun hallinnoijalla on tietokantaan ylläpito-oikeudet. Käytä nimimerkkejä ja pidä liittyjien hyväksyntä päällä.
+
+Sulkeminen poistaa huoneen pelitiedot. Muut huoneet vanhenevat kahden tunnin toimettomuuden tai 12 tunnin kokonaiskeston jälkeen. Ajastettu siivous suoritetaan 15 minuutin välein projektin ollessa käynnissä. Supabase Authin anonyymit käyttäjät ja palvelulokit ovat erillisiä. Huoneen poisto ei poista niitä. Seuraa käyttörajoja ja siivoa vanhat anonyymit käyttäjät tarvittaessa. Anonyymien kirjautumisten väärinkäytön estoon kannattaa ottaa CAPTCHA käyttöön ennen laajempaa jakelua. Se vaatii myös muutoksen kirjautumislomakkeeseen.
+
+Free-tasolla projekti voi mennä tauolle vähäisen käytön jälkeen. Palauta projekti Supabasen hallintapaneelista. Musiikki ja yhden laitteen peli eivät käytä Supabasea.
+
+### Testaus
+
+Kehitystestejä varten asenna erikseen @electric-sql/pglite 0.6.4 ja Playwright sekä Chrome. Suorita projektin juuresta:
+
+    node tests/db.cjs
+    node tests/scale.cjs
+    node tests/browser.cjs
+    node tests/browser.cjs all
+
+Paikallinen tietokantatesti korvaa käyttäjäistunnot testitunnisteilla. Se ei asenna pg_cronia eikä Realtime-julkaisua. Testaa erikseen Supabasella lisäämällä selaintestin loppuun live. Se luo neljä anonyymiä testitunnistetta sekä testihuoneen ja sulkee huoneen onnistuneen testin päätteeksi.
+
+Selainkirjastot on tallennettu paikallisesti vendor-kansioon. Käytössä ovat @supabase/supabase-js 2.121.0 ja qrcode-generator 2.0.4 (MIT).
 
 ## Kehitys
 

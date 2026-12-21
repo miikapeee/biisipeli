@@ -1,4 +1,4 @@
-const cache='biisipeli-v1'
+const cache='biisipeli-v2'
 const files=['./','./index.html','./style.css','./app.js','./game.js','./topics.js','./manifest.webmanifest','./icon.svg','./cover.svg','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(cache).then(c=>c.addAll(files))))
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('biisipeli-v')&&k!==cache).map(k=>caches.delete(k))))))
