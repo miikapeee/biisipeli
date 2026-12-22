@@ -55,11 +55,12 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  await submit(h)
  await h.waitForSelector('.pin')
  const url=await h.evaluate(()=>invite())
+ assert.match(url,/\?join#\d{6}$/)
  console.log('Lobby created')
  await snap(h,'lobby')
  for(let [i,p] of [a,b,d].entries()){
  await p.goto(i===2?url.replace('?join','?display'):i===1?site+'moninpeli.html?join':url)
- if(i===1)await p.fill('#code',new URL(url).searchParams.get('join'))
+ if(i===1)await p.fill('#code',new URL(url).hash.slice(1))
  if(i!==2)await p.fill('input[name=name]',i===0?'Lassi':'Anni')
  await submit(p)
  if(!live)await sync(h)

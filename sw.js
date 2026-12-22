@@ -1,5 +1,5 @@
-const cache='biisipeli-v3'
-const files=['./','./index.html','./style.css','./app.js','./game.js','./topics.js','./manifest.webmanifest','./icon.svg','./cover.svg','./icon-192.png','./icon-512.png']
+const cache='biisipeli-v4'
+const files=['./','./index.html','./style.css','./app.js','./config.js','./storage.js','./privacy.js','./tietosuoja.html','./game.js','./topics.js','./manifest.webmanifest','./icon.svg','./cover.svg','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(cache)
  .then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))
  .then(()=>self.skipWaiting())))

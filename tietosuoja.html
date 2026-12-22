@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100d20">
+<meta name="referrer" content="no-referrer">
+<title>Tietosuoja ja omat tiedot · Kenen biisi?</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="privacy">
+<header><a class="brand" href="./"><img src="icon.svg" width="36" alt="">Kenen biisi?</a><a href="./">Etusivulle</a></header>
+<main class="game">
+<h1>Tietosuoja</h1>
+<p>Käytä nimimerkkiä. Jaa kutsulinkki vain oman porukkasi kanssa. Älä kirjoita peliin yhteystietoja tai muita yksityisiä asioita.</p>
+<section class="panel">
+<h3>Omat tiedot tässä selaimessa</h3>
+<label class="row">Muista porukat ja tulokset yhdellä laitteella pelattaessa<input id="remember" type="checkbox"></label>
+<small id="stats"></small>
+<button id="history" disabled>Poista historia ja porukat</button>
+<button id="all" class="warn">Poista kaikki paikalliset pelitiedot</button>
+<p id="notice" role="status"></p>
+<small>Poisto koskee tämän selaimen pelitietoja. Jos olet moninpelin isäntä, sulje huone pelissä ennen tietojen poistamista. Sulje myös muut pelivälilehdet.</small>
+</section>
+<details open><summary>Yhdellä laitteella</summary>
+<p>Keskeneräinen peli valintoineen, asetukset ja omat kategoriat tallentuvat selaimeen. Muut saman selaimen käyttäjät voivat päästä niihin käsiksi. Pelitietoja ei lähetetä Supabaseen.</p>
+<p>Jos otat historian käyttöön, selain muistaa enintään 10 pelin tulokset ja biisilistat sekä 5 viimeisintä porukkaa. Oletuksena uusia tuloksia ja porukoita ei tallenneta. Aiemmat tallennukset säilyvät, kunnes poistat ne, uudet korvaavat ne tai selain tyhjentää tiedot.</p>
+</details>
+<details><summary>Moninpeli ja tietojen näkyvyys</summary>
+<p>Kun luot huoneen tai liityt siihen, Supabase luo selaimellesi tilapäisen käyttäjätunnisteen tai käyttää aiempaa istuntoa. Tunniste tarvitaan pelaamiseen ja yhteyden palauttamiseen. Sähköpostia tai oikeaa nimeä ei tarvita.</p>
+<p>Supabase käsittelee huoneen koodia, asetuksia, kategorioita, nimimerkkejä, hahmoja, läsnäoloa, biisejä, arvauksia ja pisteitä. Pelin vaiheesta riippuen muut huoneessa ja yhteisellä näytöllä voivat nähdä valintasi ja tuloksesi. Ylläpitäjällä on pääsy tietokantaan.</p>
+<p>Selain muistaa viimeisimmän huoneen, istuntotiedot ja asetukset. Biisiluonnos säilyy välilehden muistissa, kunnes peli havaitsee valintavaiheen päättyneen tai välilehden tiedot poistetaan. Moninpelistä ei kerry laitteelle tuloshistoriaa. Leikepöydälle kopioimasi teksti ja ulkoisen musiikkisovelluksen tiedot jäävät niiden omien asetusten varaan.</p>
+</details>
+<details><summary>Milloin moninpelin tiedot poistuvat?</summary>
+<p>Isännän sulkiessa huoneen sen pelitiedot poistuvat tietokannasta heti. Pelistä poistuminen tai selaimen sulkeminen ei sulje huonetta. Myös poistuneen pelaajan tiedot voivat näkyä huoneessa sen sulkemiseen asti.</p>
+<p>Siivous tarkistaa huoneet 15 minuutin välein. Se poistaa huoneen kahden tunnin toimettomuuden tai 12 tunnin kokonaiskeston jälkeen. Viimeisen huoneen poistosta tavallisesti 15–30 minuutin kuluttua siivous poistaa myös tilapäisen käyttäjän ja sen istunnot.</p>
+<p>Ilman huonetta jäänyt uusi tunnus poistuu yleensä 60–75 minuutin kuluessa. Yritysrajoitusten aikaleimat ja laskurit poistuvat viimeistään tunnin ikää seuraavassa siivouksessa. Siivousajojen omaa historiaa säilytetään noin vuorokausi. Palvelun tauko tai häiriö voi viivästyttää poistoja.</p>
+</details>
+<details><summary>IP-osoitteet ja palveluntarjoajat</summary>
+<p><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">GitHub Pages</a> toimittaa sivun ja kirjaa kävijän IP-osoitteen turvallisuussyistä jo sivua avattaessa. Moninpelin yhteydessä myös Supabase käsittelee IP-osoitetta ja teknisiä yhteystietoja. Pelin omat huonetaulut eivät tallenna IP-osoitteita. Pelissä ei ole mainoksia tai kävijäseurantaa.</p>
+<p>Huoneen ja käyttäjän poistaminen ei tyhjennä palveluntarjoajien erillisiä turvallisuus- ja käyttölokeja tai mahdollisia varmuuskopioita. Niiden säilytysajat määräytyvät palvelukohtaisesti. Tietoja voidaan käsitellä myös Euroopan talousalueen ulkopuolella. Lisätietoja siirroista ja suojatoimista on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubin tietosuojaselosteessa</a> ja <a href="https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq">Supabasen siirtoja koskevassa ohjeessa</a>.</p>
+</details>
+<details><summary>Ylläpitäjä ja oikeutesi</summary>
+<p>Peliä ylläpitää GitHub-käyttäjä miikapeee lähipiirin pelejä varten. Käsittelyn tarkoitus on järjestää peli, näyttää tulokset osallistujille ja torjua väärinkäytöksiä. Oikeutettuna etuna on mahdollistaa ryhmän yhteinen pelaaminen turvallisesti.</p>
+<p>Voit pyytää pääsyä tietoihisi, niiden oikaisua tai poistamista sekä käsittelyn rajoittamista. Voit myös vastustaa oikeutettuun etuun perustuvaa käsittelyä. Oikeudet riippuvat tilanteesta. Voit tehdä kantelun <a href="https://www.tietosuoja.fi/tietoa-meista/asiointi/">tietosuojavaltuutetulle</a>.</p>
+<p>Ota yksityisessä asiassa suoraan yhteyttä ylläpitäjään tai pyydä kutsun lähettäjältä yhteystiedot. <a href="https://github.com/miikapeee/biisipeli/issues">GitHub Issues</a> on julkinen ja tarkoitettu vain yleisille kysymyksille. Älä julkaise siellä henkilötietoja, kutsulinkkejä, pelikoodeja tai kuvia pelistä.</p>
+</details>
+<a href="./">← Takaisin etusivulle</a>
+</main>
+<dialog id="confirm" aria-labelledby="question" aria-describedby="warning">
+<h3 id="question"></h3><p id="warning"></p>
+<button id="cancel" autofocus>Peruuta</button><button id="remove" class="warn">Poista tiedot</button>
+</dialog>
+<script src="config.js"></script>
+<script src="storage.js"></script>
+<script src="privacy.js"></script>
+</body></html>

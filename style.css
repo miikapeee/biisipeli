@@ -111,3 +111,21 @@ p{font-size:16px;margin:auto;max-width:350px}.facts{justify-content:center;font-
 .row{gap:7px}.clock{gap:10px}.record{width:108px}
 }
 @media(max-width:380px){.twins{gap:6px}.twins button{gap:5px;font-size:13px;padding:8px}.row{font-size:14px}.avatar{min-width:28px}.brand{font-size:17px}.facts{font-size:13px}}
+.privacy-link,.privacy a{color:var(--purple);text-underline-offset:4px}
+.privacy-link:hover,.privacy a:hover{color:var(--pink)}
+.menu .privacy-link{font-size:15px;text-align:center;padding:6px 0}
+.privacy .brand{display:flex;align-items:center;text-decoration:none;color:var(--cream)}
+.privacy main{width:min(92%,660px);text-align:left}
+.privacy .panel{display:grid;gap:14px;padding:20px}
+.privacy .panel>p,.privacy details p,.privacy main>p{margin:0;max-width:none;font-size:16px}
+.privacy details p{margin:14px 0 6px}
+.privacy summary{text-align:left}
+.privacy button{width:100%}
+.privacy .warn{color:var(--pink)}
+.privacy h1{font-size:clamp(38px,8vw,60px);letter-spacing:-.05em;transform:none;margin:0}
+.privacy #notice{color:var(--cream);font-weight:bold}
+.privacy #notice:empty{display:none}
+.privacy dialog p{margin:12px auto 20px}
+.privacy .row{min-height:44px}
+.privacy .row input{flex:none}
+.privacy .panel>small{text-align:left}

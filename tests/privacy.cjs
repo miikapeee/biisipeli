@@ -13,6 +13,8 @@ const sql=file=>fs.readFileSync('supabase/'+file+'.sql','utf8')
  create schema cron;
  create table cron.job(jobid int,jobname text,username name);
  create table cron.job_run_details(jobid int,end_time timestamptz);
+ alter table cron.job add active boolean default true, add command text default 'select biisi.cleanup();';
+ alter table cron.job_run_details add status text default 'succeeded', add command text default 'select biisi.cleanup();';
  create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;
  insert into cron.job values(1,'biisipeli-cleanup',current_user),(2,'other',current_user);
  insert into cron.job_run_details values(1,now()-interval '25h'),(1,now()),(2,now()-interval '25h');
@@ -66,6 +68,10 @@ const sql=file=>fs.readFileSync('supabase/'+file+'.sql','utf8')
  assert.equal(await count('auth.sessions'),2)
  assert.equal(await count('biisi.limits'),0)
  assert.equal(await count('auth.users where not is_anonymous'),1)
+ const status=(await db.query(sql('privacy-status'))).rows[0]
+ assert.equal(status.ajastus_kaytossa,true)
+ assert.equal(status.viimeisin_tila,'succeeded')
+ assert.equal(Number(status.poistoa_odottavia),0)
  console.log('Privacy SQL OK')
  await db.close()
 })().catch(e=>{console.error(e.message,e.where,e.position);process.exitCode=1})

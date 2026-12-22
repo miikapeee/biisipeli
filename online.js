@@ -5,7 +5,7 @@ const params=new URLSearchParams(location.search)
 const screenMode=params.has('display')
 const faces=Array.from('🦊🐼🐸🦁🐙🐯🐵🐶🐧🐥🐝🐳🐲🦄🐨🐰🐻🐷🐮🐱')
 const connectionKey='kenen-online-v1'
-const sup=projectURL&&publishableKey?supabase.createClient(projectURL,publishableKey,{auth:{detectSessionInUrl:false}}):null
+let sup
 let room,channel,watchId,busy=false,resync=false,realtime=false,offset=0,lastPaint='',alertTimer,poll,queued
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(a,t,c='secondary',id='')=>`<button type="button" class="${c}" data-action="${a}" data-id="${esc(id)}">${t}</button>`
@@ -44,16 +44,17 @@ function custom(){
 const topics={...packs,Omat:custom().custom||[]}
 function startPage(){
  const create=params.has('multi')
- const joinCode=params.get('join')||params.get('display')||''
+ const joinCode=params.get('join')||params.get('display')||location.hash.slice(1)
  const personal=screenMode?'':textField('name','Nimimerkki',22)+options('face','Hahmo',faces,faces[Math.floor(Math.random()*faces.length)])
  const config=`<div id="presets">${presetButtons()}</div><div id="rules"></div>
  ${check('play','Osallistun itse peliin',true)}
  ${group('Tallenna omat asetukset','<label>Asetusten nimi<input id="profileName" maxlength="32" placeholder="Esim. Mökkipeli"></label>'+btn('saveProfile','Tallenna asetukset')+link('reset','Palauta oletusasetukset'))}`
  const code=`<label>Pelikoodi<input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required autocomplete="off" value="${esc(joinCode.replace(/\D/g,'').slice(0,6))}"></label>`
  stage.innerHTML=`<h2>${create?'Luo pelihuone':screenMode?'Yhteinen näyttö':'Liity peliin'}</h2>`+
+ '<small>Käytä nimimerkkiä. Supabase käsittelee pelitietoja tilapäisesti. <a class="privacy-link" href="tietosuoja.html">Tietosuoja ja omat tiedot</a></small>'+
  (saved()&&!joinCode?btn('resume','Palaa edelliseen huoneeseen'):'')+
  form(create?'create':'join',(create?'':code)+personal+(create?config:''),create?'Luo huone →':screenMode?'Yhdistä näyttö':'Liity peliin →')+
- `<small>Käytä nimimerkkiä. Pelitiedot tallentuvat väliaikaisesti Supabaseen. Huone vanhenee 2 tunnin toimettomuuden jälkeen tai viimeistään 12 tunnin kuluttua.</small>`+home
+ home
  if(create)applyRules()
 }
 function person(p){
@@ -72,7 +73,8 @@ function roster(){
 }
 function invite(){
  const url=new URL('./moninpeli.html',location.href)
- url.searchParams.set('join',room.code)
+ url.search='?join'
+ url.hash=room.code
  return url.href
 }
 function lobby(){
@@ -190,6 +192,43 @@ function subscribe(){
   else schedule()
  })
 }
+async function playRequest(op,args){
+ if(!projectURL||!publishableKey)throw Error('Moninpelin yhteyttä ei ole vielä määritetty.')
+ sup??=supabase.createClient(projectURL,publishableKey,{auth:{detectSessionInUrl:false}})
+ const entering=op==='create'||op==='join'
+ const expired={expired:true,error:'Peli-istunto on päättynyt.'}
+ const session=await sup.auth.getSession()
+ if(session.error&&!['refresh_token_not_found','session_not_found','user_not_found'].includes(session.error.code))throw session.error
+ let loggedIn=!!session.data?.session
+ for(let attempt=0;attempt<2;attempt++){
+  if(!loggedIn){
+   if(!entering)return expired
+   const {error}=await sup.auth.signInAnonymously()
+   if(error)throw error
+  }
+  const {data,error}=await sup.rpc('biisipeli',{op,args:{room:room?.room,seq:room?.seq,...args}}).abortSignal(AbortSignal.timeout(12000))
+  if(error)throw error
+  if(!data.deleted)return data
+  // Edellisen huoneen tunnus on jo poistettu, vaikka JWT ei ole vielä vanhentunut.
+  await sup.auth.signOut({scope:'local'})
+  if(!loggedIn||!entering)return expired
+  loggedIn=false
+ }
+ return expired
+}
+function exitRoom(data){
+ if(watchId&&saved()===watchId){
+  remember(null)
+  try{localStorage.removeItem('kb-last-active')}catch{}
+ }
+ if(watchId)try{removeGameDrafts(watchId)}catch{}
+ watchId=null;room=null;queued=null;editing=false;lastPaint='';wake()
+ if(channel)sup.removeChannel?.(channel)
+ channel=null;realtime=false
+ modal.close();modal.replaceChildren()
+ stage.innerHTML='<h2>'+esc(data.error||'Poistuit huoneesta')+'</h2>'+home
+ statusEl.textContent='Moninpeli'
+}
 async function request(op,args={}){
  if(busy){
   if(busy==='state'&&op!=='state'&&room&&!queued)queued={op,args,seq:room.seq}
@@ -200,25 +239,10 @@ async function request(op,args={}){
  const start=Date.now()
  if(op!=='state')statusEl.textContent='Hetki…'
  try{
-  if(!sup)throw Error('Moninpelin yhteyttä ei ole vielä määritetty.')
-  const session=await sup.auth.getSession()
-  if(session.error)throw session.error
-  if(!session.data.session){
-   const {error}=await sup.auth.signInAnonymously()
-   if(error)throw error
-  }
-  const {data,error}=await sup.rpc('biisipeli',{op,args:{room:room?.room,seq:room?.seq,...args}}).abortSignal(AbortSignal.timeout(12000))
-  if(error)throw error
-  if(data.expired){
-   if(saved()===watchId||saved()===args.room)remember(null)
-   watchId=null;wake()
-   if(channel)sup.removeChannel(channel)
-   stage.innerHTML='<h2>'+esc(data.error||'Poistuit huoneesta')+'</h2>'+home
-   statusEl.textContent='Moninpeli'
-   return
-  }
+  const data=await playRequest(op,args)
+  if(data.expired)return exitRoom(data)
   if(data.error)throw Error(data.error)
-  if(room?.phase==='pick'&&data.phase!=='pick'){try{sessionStorage.removeItem(draftKey());sessionStorage.removeItem('saved/'+draftKey())}catch{}}
+  if(data.phase!=='pick'){try{removeGameDrafts(data.room)}catch{}}
   room=data
   if(room.settings)room.settings={...standard,auto:false,autoNext:false,autoReveal:false,hide:false,tie:false,skip:false,edit:false,...room.settings}
   watchId=room.room;remember(watchId);setLocal('last-active',Date.now())
@@ -310,6 +334,14 @@ document.addEventListener('click',e=>{
  default:request(a,{pid:id})
  }
 })
+if('BroadcastChannel' in window){
+ const bus=new BroadcastChannel('biisipeli-delete')
+ bus.onmessage=e=>{
+  if(e.data!=='reset')return
+  try{removeGameDrafts()}catch{}
+  location.replace('./')
+ }
+}
 window.addEventListener('online',refresh)
 document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})

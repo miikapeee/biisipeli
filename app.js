@@ -2,8 +2,8 @@
 const $=q=>document.querySelector(q), stage=$('#stage'), modal=$('#modal')
 const animals=Array.from('🦊🐼🐸🦁🐙🐯🐵🐶🐧🐥🐝🐳🐲🦄🐨🐰🐻🐷🐮🐱')
 const key='biisipeli.v1'
-let data
-try{data=JSON.parse(localStorage.getItem(key))}catch{}
+let data,previous
+try{previous=localStorage.getItem(key);data=JSON.parse(previous)}catch{}
 data??={custom:[],off:[],teams:[],past:[],sound:true,motion:true}
 data.off=currentExclusions(data.off)
 function lastRoom(){
@@ -12,6 +12,7 @@ function lastRoom(){
   return localStorage.getItem('kenen-online-v1')&&Date.now()-time<7200000
  }catch{return false}
 }
+if(data.game?.phase==='final')data.game=null
 let g=data.game,screen='home',timer,ctx,toastId,warning=false
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function toast(t){
@@ -20,7 +21,13 @@ function toast(t){
  toastId=setTimeout(()=>$('#toast').textContent='',3200)
 }
 function save(){
- try{localStorage.setItem(key,JSON.stringify(data))}
+ try{
+  // Vanhentunut välilehti ei saa palauttaa poistettuja tietoja.
+  if(localStorage.getItem(key)!==previous)return
+  const next=JSON.stringify(data.game?.phase==='final'?{...data,game:null}:data)
+  if(previous===null&&!data.game&&data.custom.length===0&&data.off.length===0&&data.sound&&data.motion&&!data.keepHistory)return
+  if(next!==previous){localStorage.setItem(key,next);previous=next}
+ }
  catch{if(!warning){warning=true;toast('Tallennus ei onnistu. Pidä sivu auki.')}}
 }
 const paths={sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',mute:'M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.01',play:'M6 4l13 8-13 8z',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',stack:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',history:'M3 11a9 9 0 1 1 2 7 M3 4v7h6 M12 7v5l4 2',users:'M15 21v-2a6 6 0 0 0-12 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4q6 4 0 7m0 3q5 1 5 7',phone:'M6 4q0-2 2-2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2z M11 18h2',arrow:'M3 12h17m-7-7 7 7-7 7'}
@@ -64,15 +71,17 @@ function home(){
  <div class="twins">${btn('multi',icon('users')+'Luo moninpeli')}${btn('join',icon('phone')+'Liity peliin')}</div>
  <div class="twins">${btn('help',icon('book')+'Peliohjeet')}${btn('bank',icon('stack')+'Kategoriat')}</div>
  ${btn('display','Avaa yhteinen näyttö','link')}
+ <a class="privacy-link" href="tietosuoja.html">Tietosuoja ja omat tiedot</a>
  ${data.past.length?btn('past',icon('history')+' Pelihistoria','link'):''}</div></section>
  <img class="cover" src="cover.svg" alt=""></div>`
 }
 function roster(){
  const n=g.players.length
- return tag('1 / 2 • Uusi peli')+head('Pelaajat','Lisää 3–20 pelaajaa. Vaihda hahmoa napauttamalla sitä.')+
+ return tag('1 / 2 • Uusi peli')+head('Pelaajat','Lisää 3–20 pelaajaa. Käyttäkää nimimerkkejä. Vaihda hahmoa napauttamalla sitä.')+
  `<form id="add">${input('name','Pelaajan nimi',22)}<button class="primary">Lisää</button></form>`+
  (n?panel(g.players.map(({face,name},i)=>`<div class="row">${btn('face'+i,face,'avatar','aria-label="Vaihda hahmoa"')}<strong>${esc(name)}</strong>${btn('del'+i,'×','x','aria-label="Poista pelaaja"')}</div>`).join('')):'')+
  (data.teams.length?`<details><summary>Viimeisimmät porukat</summary>${data.teams.map((team,i)=>btn('team'+i,esc(team.map(p=>p.name).join(', ')),'secondary')).join('')}</details>`:'')+
+ check('keepHistory','Muista porukat ja tulokset tässä selaimessa',data.keepHistory)+
  btn('setup',`Jatka asetuksiin (${n})`+icon('arrow'),'primary',n<3?'disabled':'')+back('home','Etusivulle')
 }
 const packList=()=>({...packs,Omat:data.custom})
@@ -149,7 +158,7 @@ function board(){
 }
 const views={home,players:roster,setup,bank,pass:hand,passVote:hand,choose,listen,guess,reveal,board,final:board,
  draw:()=>tag('Kategorian arvonta')+`<div class="draw">${head(esc(g.topic))}</div>`+go('pick','Valitse biisit')+(g.reroll&&g.deck.length?btn('reroll','↻  Arvo uudelleen','link'):''),
- past:()=>head('Pelihistoria')+data.past.map(it=>`<details><summary>${esc(it.date)} · ${esc(it.winner)}</summary><p class="list">${esc(it.text)}</p></details>`).join('')+back('home')}
+ past:()=>head('Pelihistoria')+data.past.map(it=>`<details><summary>${esc(it.date)} · ${esc(it.winner)}</summary><p class="list">${esc(it.text)}</p></details>`).join('')+'<a class="privacy-link" href="tietosuoja.html">Hallitse ja poista historiaa</a>'+back('home')}
 function updateTime(){
  const el=$('#time')
  if(!el)return
@@ -202,7 +211,7 @@ function start(){
  g.deck=mix(Object.entries(packList()).flatMap(([k,v])=>v.filter(t=>enabled(k,t))))
  if(!g.deck.length)return toast('Valitse paketti, jossa on tehtäviä.')
  if(g.rounds>g.deck.length)return toast('Lisää tehtäviä tai vähennä kierroksia.')
- data.teams=[structuredClone(g.players),...data.teams.filter(t=>JSON.stringify(t)!==JSON.stringify(g.players))].slice(0,5)
+ if(data.keepHistory)data.teams=[structuredClone(g.players),...data.teams.filter(t=>JSON.stringify(t)!==JSON.stringify(g.players))].slice(0,5)
  draw()
 }
 async function copy(t){
@@ -224,7 +233,7 @@ function action(a){
  <li>Oikeasta arvauksesta saa oletuksena yhden pisteen. Eniten pisteitä kerännyt voittaa.</li></ol>
  <small>Yhden laitteen peli tallentuu tähän selaimeen. Moninpelissä tiedot tallentuvat väliaikaisesti Supabaseen.</small>${btn('close','Selvä','primary')}`)
  if(a==='audio'){data.sound=!data.sound;tools();save();if($('#sound'))$('#sound').checked=data.sound;return}
- if(a==='home'){conceal();return render('home')}
+ if(a==='home'){if(g?.phase==='final')g=data.game=null;conceal();return render('home')}
  if(a==='new'&&g&&!['final','players'].includes(g.phase))return pop('Aloitetaanko alusta?',`<p>Keskeneräinen peli poistuu.</p>${btn('restart','Aloita uusi peli','primary')}${btn('close','Peruuta','link')}`)
  if(a==='new'||a==='restart'){modal.close();return fresh()}
  if(a==='again')return fresh(structuredClone(g.players))
@@ -275,7 +284,7 @@ function action(a){
  if(a==='end'){
   const {totals}=stats(g)
   const name=t=>g.players[t.p].name
-  data.past.unshift({date:new Date().toLocaleDateString('fi'),winner:totals.filter(t=>t.points===totals[0].points).map(name).join(', '),text:totals.map(t=>name(t)+' · '+t.points+' p').join('\n')+'\n\n'+playlist()})
+  if(data.keepHistory)data.past.unshift({date:new Date().toLocaleDateString('fi'),winner:totals.filter(t=>t.points===totals[0].points).map(name).join(', '),text:totals.map(t=>name(t)+' · '+t.points+' p').join('\n')+'\n\n'+playlist()})
   data.past=data.past.slice(0,10)
   return step('final')
  }
@@ -294,6 +303,7 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',e=>{
  const el=e.target,id=el.id
+ if(id==='keepHistory'){data.keepHistory=el.checked;save();return}
  if(el.dataset.v!==undefined){
   const k=+el.dataset.v,v=el.value===''?null:+el.value,row=g.votes[g.turn]
   if(v!==null&&g.mode==='all'&&row.includes(v)){
@@ -339,7 +349,11 @@ document.addEventListener('submit',e=>{
  }
 })
 window.addEventListener('pagehide',conceal)
-window.addEventListener('pageshow',e=>{if(e.persisted)render(g?.phase||'home')})
+function syncData(){
+ try{if(localStorage.getItem(key)!==previous){location.reload();return true}}catch{}
+}
+window.addEventListener('storage',e=>{if(e.key===key)syncData()})
+window.addEventListener('pageshow',e=>{if(e.persisted&&!syncData())render(g?.phase||'home')})
 conceal()
 render('home')
 if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
