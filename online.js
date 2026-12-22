@@ -46,15 +46,15 @@ function startPage(){
  const create=params.has('multi')
  const joinCode=params.get('join')||params.get('display')||''
  const personal=screenMode?'':textField('name','Nimimerkki',22)+options('face','Hahmo',faces,faces[Math.floor(Math.random()*faces.length)])
- const config=panel(options('rounds','Kierroksia',Array.from({length:20},(_,i)=>i+1),5)+options('max','Pelaajaraja',[3,4,5,6,8,10,12,16,20],20)+
- '<label class="row">Arvaukset<select name="mode"><option value="each">Biisi kerrallaan</option><option value="all">Lopuksi</option></select></label>')+
- `<details><summary>Kategoriat</summary>${Object.keys(topics).map((k,i)=>check('pack'+i,k+' · '+topics[k].filter(t=>!custom().off?.includes(t)).length,i===0)).join('')}</details>`+
- `<details><summary>Ajat ja säännöt</summary>${options('pick','Biisin valinta (s)',[30,60,90,120,0],60)}${options('listen','Kuuntelu (s)',[15,30,45,60,90,0],30)}${options('guess','Arvaaminen (s)',[10,20,30,60,90,120,0],20)}<small>Ajat ovat ohjeellisia. Isäntä vaihtaa vaihetta.</small>${check('bonus','Bonuspisteet')}${check('duplicates','Salli sama biisi')}${check('approve','Hyväksy liittyjät erikseen',true)}${check('play','Pelaan itse mukana',true)}</details>`
+ const config=`<div id="presets">${presetButtons()}</div><div id="rules"></div>
+ ${check('play','Osallistun itse peliin',true)}
+ ${group('Tallenna omat asetukset','<label>Asetusten nimi<input id="profileName" maxlength="32" placeholder="Esim. Mökkipeli"></label>'+btn('saveProfile','Tallenna asetukset')+link('reset','Palauta oletusasetukset'))}`
  const code=`<label>Pelikoodi<input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required autocomplete="off" value="${esc(joinCode.replace(/\D/g,'').slice(0,6))}"></label>`
- stage.innerHTML=tag('Moninpeli')+`<h2>${create?'Luo pelihuone':screenMode?'Yhteinen näyttö':'Liity peliin'}</h2>`+
- (saved()&&!joinCode?btn('resume','Palaa huoneeseen'):'')+
+ stage.innerHTML=`<h2>${create?'Luo pelihuone':screenMode?'Yhteinen näyttö':'Liity peliin'}</h2>`+
+ (saved()&&!joinCode?btn('resume','Palaa edelliseen huoneeseen'):'')+
  form(create?'create':'join',(create?'':code)+personal+(create?config:''),create?'Luo huone →':screenMode?'Yhdistä näyttö':'Liity peliin →')+
- `<small>Käytä nimimerkkiä. Pelitiedot tallentuvat väliaikaisesti Supabaseen. Huone vanhenee 2 tunnin toimettomuuden jälkeen tai viimeistään 12 tunnissa.</small>`+home
+ `<small>Käytä nimimerkkiä. Pelitiedot tallentuvat väliaikaisesti Supabaseen. Huone vanhenee 2 tunnin toimettomuuden jälkeen tai viimeistään 12 tunnin kuluttua.</small>`+home
+ if(create)applyRules()
 }
 function person(p){
  return (p.role==='display'?'🖥️':faces[p.face]||'🎧')+' '+esc(p.name)
@@ -82,8 +82,8 @@ function lobby(){
  return `<div class="lobby"><div>${tag(room.locked?'Huone on lukittu':'Liity pelikoodilla')}<div class="pin">${c.slice(0,3)} ${c.slice(3)}</div></div>
  ${room.locked?'':`<div class="qr">${qr.createSvgTag({cellSize:5,margin:20,scalable:true})}</div>`}</div>`+
  (!room.locked?link('invite','Kopioi kutsulinkki'):'')+
- tag(`Pelaajat ${room.total} / ${room.settings.max}`)+roster()+
- (host?primary('draw','Aloita peli →')+controls(btn('lock',room.locked?'Avaa huone':'Lukitse huone',''),btn('pin','Vaihda koodi','')):'<p>Odotetaan, että isäntä aloittaa pelin.</p>')
+ tag(`Pelaajia ${room.total} / ${room.settings.max}`)+roster()+
+ (host?primary('draw','Aloita peli →')+controls(btn('lock',room.locked?'Avaa huone':'Lukitse huone',''),btn('pin','Vaihda koodi','')):'<p>Isäntä aloittaa pelin, kun kaikki ovat mukana.</p>')
 }
 function progress(){
  return panel(`<h3>${room.done} / ${room.total} valmiina</h3><progress value="${room.done}" max="${room.total}"></progress>`)
@@ -91,46 +91,50 @@ function progress(){
 function vote(){
  const choices=room.people.filter(p=>room.options.includes(p.id)&&p.id!==room.me)
  const one=room.settings.mode==='each'
- return form('vote',room.tracks.map(t=>panel(`<h3>${esc(t.title)}</h3><p>${esc(t.artist)}</p>`+
+ return (room.settings.hide?'<small>Arvaa myös oman biisisi kohdalla. Se vastaus jää salaan eikä vaikuta pisteisiin.</small>':'')+form('vote',room.tracks.map(t=>panel(`<h3>${esc(t.title)}</h3><p>${esc(t.artist)}</p>`+
  (t.own?'<strong>Oma biisi</strong>':one?`<div class="choose">${choices.map(p=>btn('select',person(p),'',p.id)).join('')}</div><input type="hidden" name="${t.ord}">`:
- `<select class="vote" name="${t.ord}" required><option value="">Valitse pelaaja</option>${choices.map(p=>`<option value="${p.id}">${person(p)}</option>`).join('')}</select>`))).join(''),one&&room.tracks[0].own?'Olen valmis':'Lukitse arvaukset')
-}
-function scoreBoard(){
- const ranking=active().sort((a,b)=>b.points-a.points)
- const final=room.phase==='final'
- let html=final?`<div class="big">🏆</div><h2>${ranking.filter(p=>p.points===ranking[0].points).map(person).join(', ')}</h2>`:'<h2>Pistetilanne</h2>'
- html+=panel(ranking.map(p=>`<div class="row"><b>${ranking.findIndex(x=>x.points===p.points)+1}.</b><strong>${person(p)}</strong><b>${p.points} p</b></div>`).join(''))
- if(final){
-  const awards=[['Ihmistuntija',p=>room.summary.filter(s=>s.correct.includes(p.id)).length],['Yksityisetsivä',p=>room.summary.filter(s=>s.correct.length===1&&s.correct[0]===p.id).length],['Avoin kirja',p=>room.summary.filter(s=>s.owner===p.id).reduce((a,s)=>a+s.correct.length,0)],['Salaperäisin',p=>room.summary.filter(s=>s.owner===p.id&&!s.correct.length).length]]
-  html+=panel(awards.map(([label,count])=>{
-   const high=Math.max(...ranking.map(count))
-   return high>0?`<p>${label} · ${high}<br><strong>${ranking.filter(p=>count(p)===high).map(person).join(', ')}</strong></p>`:''
-  }).join(''))+`<details><summary>Kaikki biisit</summary>${room.summary.map(t=>`<p class="list">${esc(t.title)} – ${esc(t.artist)} · ${nameOf(t.owner)}</p>`).join('')}${btn('list','Kopioi biisilista')}</details>`
- }else if(room.host)html+=(room.round<room.settings.rounds?primary('draw','Seuraava kierros'):'')+btn('end','Lopputulokset')
- return html
+ `<select class="vote" name="${t.ord}" required><option value="">Valitse pelaaja</option>${choices.map(p=>`<option value="${p.id}">${person(p)}</option>`).join('')}</select>`))).join(''),one?(room.tracks[0].own?'Olen valmis':'Lukitse arvaus'):'Lukitse arvaukset')
 }
 function play(){
- const r=room,host=r.host
- const song=`<h2>${esc(r.title)}</h2><p>${esc(r.artist)}</p>`
- const track=tag(`Biisi ${r.pos} / ${r.size}`)
- const ready=r.sent?'<h3 class="yes">✓ Lukittu</h3>':''
+ const r=room,host=r.host,s=r.settings,all=s.mode==='all'
+ const last=r.pos===r.size
+ const next=all&&!last?'Seuraava biisi':'Siirry arvaamaan'
+ const done=r.done===r.total
+ const song=`<div class="track"><h2>${esc(r.title)}</h2><p>${esc(r.artist)}</p></div>`
+ const number=tag(`Biisi ${r.index||r.pos} / ${r.size}`)
+ const ready=action=>`<div class="locked"><strong>✓ ${action}</strong><small>${done?'Kaikki ovat valmiina.':'Odotetaan muita pelaajia.'}</small></div>`
  switch(r.phase){
  case 'lobby':return lobby()
- case 'draw':return tag('Kategoria')+`<div class="draw"><h2>${esc(r.topic)}</h2></div>`+(host?primary('pick','Aloita biisivalinnat')+link('draw','↻ Arvo uudelleen'):'')
- case 'pick':return `<h2>${esc(r.topic)}</h2>`+(r.playing&&!r.sent?form('song',textField('title','Biisin nimi',100)+textField('artist','Artisti',100),'Lukitse biisi'):ready)+progress()+
- (host?primary(r.done===r.total?'listen':'askListen','Kuuntele biisit →'):'')
- case 'listen':return track+'<div class="record"></div>'+song+(host?`<div class="hostbox">${tag('Isännän soittovuoro')}${btn('copy','Kopioi hakuteksti')}<small>Soita kappale musiikkisovelluksessa. Pysäytä musiikki ennen jatkamista.</small>${r.settings.listen?btn('timer','Käynnistä ajastin'):''}
- ${primary('heard',r.settings.mode==='all'&&r.pos<r.size?'Seuraava biisi':'Siirry arvaamaan')}</div>`:'<p>Kuuntele ja mieti, kuka valitsi biisin.</p>')
- case 'vote':return '<h2>Kenen biisi?</h2>'+(r.playing&&!r.sent?vote():ready)+progress()+(host?primary(r.done===r.total?'show':'askShow',r.settings.mode==='each'&&r.pos<r.size?'Seuraava biisi':'Paljasta vastaukset'):'')
- case 'reveal':return track+song+`<div class="pop">${tag('Biisin valitsi')}<h2>${nameOf(r.owner)}</h2></div>`+
- panel(active().filter(p=>p.id!==r.owner).map(p=>`<div class="row"><strong>${person(p)}</strong><span>${nameOf(r.votes[p.id])}</span>${r.votes[p.id]===r.owner?'<b class="yes">+1</b>':'<b class="no">0</b>'}</div>`).join(''))+
- (host?primary('next',r.pos<r.size?'Seuraava paljastus':'Pisteet'):'')
+ case 'draw':return tag('Kierroksen tehtävä')+`<div class="draw"><h2>${esc(r.topic)}</h2></div>`+(host?primary('pick','Aloita biisien valinta')+(s.reroll?link('draw','↻ Arvo uudelleen'):''):'<p>Mieti tehtävään sopiva biisi.</p>')
+ case 'pick':return `<h2 class="question">${esc(r.topic)}</h2>`+
+ (r.playing?(!r.sent||editing&&!r.ready?
+ form('song',textField('title','Biisin nimi',100)+textField('artist','Artisti',100),r.sent?'Tallenna muutos':'Vahvista biisi')+(editing?link('undoEdit','Peruuta muokkaus'):''):
+ ready('Biisi valittu')+(s.edit&&!r.ready?link('edit','Muokkaa omaa biisiä'):'')+
+ (editing&&r.ready?'<p>Kaikki ehtivät vastata. Alkuperäinen valinta jäi voimaan.</p>':'')):'')+
+ progress()+(host&&r.done>=3?btn(done?'listen':'askListen',done?'Kuuntele biisit →':'Jatka nykyisillä biiseillä',done?'primary':'link'):'')
+ case 'listen':return number+'<div class="record"></div>'+song+(host?
+ `<div class="playtools">${btn('copy','Kopioi hakuteksti')}${s.listen?btn('timer',r.deadline?'Käynnistä uudelleen':'Ajastin · '+s.listen+' s'):''}</div>`+
+ `<small>${s.autoListen&&s.listen?'Käynnistä ajastin, kun musiikki soi. Peli etenee ajan päättyessä.':'Soita biisi musiikkisovelluksessa ja pysäytä se itse. Jatka tästä, kun olette valmiita.'}</small>`+
+ primary('heard',next+' →')+(s.skip?link('askSkip','Ohita tämä biisi'):''):'<p>Kuuntele ja mieti, kuka valitsi biisin.</p>')
+ case 'vote':return (all?'':number)+'<h2>Kenen biisi?</h2>'+(r.playing&&!r.sent?vote():r.playing?ready('Vastaus lukittu'):all?'':song)+progress()+
+ (host?btn(done?'show':'askShow',!done?'Jatka odottamatta muita':!all&&!last?'Seuraava biisi →':'Paljasta vastaukset →',done?'primary':'link'):'')
+ case 'reveal':return number+song+verdict()+(host?primary('next',r.index<r.size?'Seuraava paljastus →':'Näytä pisteet →'):'')
  case 'board':case 'final':return scoreBoard()
  }
 }
-
-function tick(){
- if($('#time'))$('#time').textContent=Math.max(0,Math.ceil((room.deadline-Date.now()-offset)/1000))+' s'
+function gameFrame(r,tv,middle){
+ const inTie=!!r.finalists
+ const phase={draw:'Arvonta',pick:'Biisin valinta',listen:'Kuuntelu',vote:'Arvaus',reveal:'Paljastus',board:'Pisteet'}
+ const header=middle?`<div class="phase"><strong>${phase[r.phase]}</strong><span>${inTie?'Ratkaisukierros':'Kierros '+r.round+(r.settings.rounds?' / '+r.settings.rounds:'')}</span>${r.host?btn('pause',r.paused?'Jatka':'Tauko','compact'):''}</div>`:''
+ const topic=['listen','vote','reveal'].includes(r.phase)?`<div class="topic">${esc(r.topic)}</div>`:''
+ const timer=clockPlan(r)?`<div class="count"><output id="time"></output>${r.deadline&&r.host&&!r.ready?btn('extra','+30 s','compact'):''}</div>`:''
+ const main=r.paused?'<h2>Peli on tauolla</h2>':play()
+ const aside=tv&&middle&&r.settings.tvScores&&!['board'].includes(r.phase)&&!r.paused
+ const admin=r.host&&middle?group('Pelaajat ja asetukset',roster()+(!r.paused?btn('paceForm','Muuta pelin tahtia'):'')+link('askClose','Sulje pelihuone')):''
+ const foot=controls(btn('device','Oma laite','plain'),tv?btn('full','Koko näyttö','plain'):'',r.host?(middle?'':btn('askClose','Sulje huone','plain')):btn('askLeave','Poistu','plain'))
+ return header+topic+(inTie&&middle?`<small>Voitosta kilpailevat ${r.finalists.map(nameOf).join(', ')}</small>`:'')+timer+
+ `<div class="${aside?'tvgrid':''}"><section class="scene scene-${r.phase}">${main}</section>${aside?`<aside><h3>Pisteet</h3>${ranking(false)}</aside>`:''}</div>`+
+ (r.canClaim?btn('claim','Ryhdy isännäksi'):'')+admin+foot
 }
 function paint(){
  const r=room
@@ -140,27 +144,29 @@ function paint(){
  }
  const tv=find(r.me)?.role==='display'
  document.body.classList.toggle('tv',tv)
- const context=[r.room,r.phase,r.round,r.pos,r.sent].join('/')
+ const context=[r.room,r.match,r.phase,r.round,r.pos,r.sent,r.paused].join('/')
  const retain=context===stage.dataset.context
  const values=retain?[...stage.querySelectorAll('input,select')].map(e=>[e.name,e.value]):[]
  const selected=retain?$('[aria-pressed=true]')?.dataset.id:null
  const focused=document.activeElement?.name
+ const selection=document.activeElement?.selectionStart
+ const draftForm=retain&&r.phase==='pick'&&!r.ready?$('#song'):null
  const details=retain&&$('details')?.open
- if(!retain){modal.close();window.scrollTo(0,0)}
+ if(!retain){modal.close();editing=false;window.scrollTo(0,0)}
  stage.dataset.context=context
  const middle=!['lobby','final'].includes(r.phase)
- const info=middle?tag(`Kierros ${r.round} / ${r.settings.rounds}`+(!['pick','draw'].includes(r.phase)?' · '+esc(r.topic):'')):''
- stage.innerHTML=info+(r.deadline&&!r.paused?'<output id="time"></output>':'')+
- (r.paused?'<h2>Peli on tauolla</h2>':play())+
- (r.host&&middle?controls(btn('pause',r.paused?'Jatka peliä':'Tauko',''),r.deadline?btn('extra','+30 s',''):'')+`<details><summary>Hallinnoi pelaajia</summary>${roster()}</details>`:'')+
- (r.canClaim?btn('claim','Ota isännyys'):'')+
- (tv?link('full','Koko näyttö'):'')+
- (r.host?link('askClose','Sulje pelihuone'):link('askLeave','Poistu huoneesta'))
+ stage.innerHTML=gameFrame(r,tv,middle)
+ if(draftForm&&$('#song'))$('#song').replaceWith(draftForm)
+ else restoreDraft()
+ effects(context,retain)
  if(details&&$('details'))$('details').open=true
  for(const el of stage.querySelectorAll('input,select')){
   const val=values.find(([k])=>k===el.name)
   if(val)el.value=val[1]
-  if(focused===el.name)el.focus({preventScroll:true})
+  if(focused===el.name){
+   el.focus({preventScroll:true})
+   if(selection!=null&&el.type==='text')el.setSelectionRange(selection,selection)
+  }
  }
  if(selected)for(const button of stage.querySelectorAll('[data-action=select]'))button.setAttribute('aria-pressed',String(button.dataset.id===selected))
  tick()
@@ -205,24 +211,26 @@ async function request(op,args={}){
   if(error)throw error
   if(data.expired){
    if(saved()===watchId||saved()===args.room)remember(null)
-   watchId=null
+   watchId=null;wake()
    if(channel)sup.removeChannel(channel)
    stage.innerHTML='<h2>'+esc(data.error||'Poistuit huoneesta')+'</h2>'+home
    statusEl.textContent='Moninpeli'
    return
   }
   if(data.error)throw Error(data.error)
+  if(room?.phase==='pick'&&data.phase!=='pick'){try{sessionStorage.removeItem(draftKey());sessionStorage.removeItem('saved/'+draftKey())}catch{}}
   room=data
-  watchId=room.room;remember(watchId)
+  if(room.settings)room.settings={...standard,auto:false,autoNext:false,autoReveal:false,hide:false,tie:false,skip:false,edit:false,...room.settings}
+  watchId=room.room;remember(watchId);setLocal('last-active',Date.now())
   if(location.search!=='?resume')history.replaceState(null,'','?resume')
   subscribe()
   if(room.clock)offset=room.clock-(start+Date.now())/2
-  statusEl.textContent=room.host?'👑 Isäntä':room.phase==='pending'?'Odotetaan':room.playing?find(room.me)?.name:'Yhteinen näyttö'
+  statusEl.textContent=room.host?'👑 '+find(room.me)?.name+' · isäntä':room.phase==='pending'?'Odotetaan':room.playing?find(room.me)?.name:'Yhteinen näyttö'
   const stamp=JSON.stringify({...room,clock:0})
-  if(stamp!==lastPaint){paint();lastPaint=stamp}
+  if(stamp!==lastPaint||op==='song'){if(op==='song'){editing=false;try{sessionStorage.setItem('saved/'+draftKey(),JSON.stringify([args.title,args.artist]))}catch{}}paint();lastPaint=stamp}
  }catch(e){
   statusEl.textContent=op==='state'?'Yhdistetään…':'Tarkista valinta'
-  if(op!=='state'||!room)tell(translateError(e))
+  if(op!=='state'||!room){if(modal.open)modal.close();tell(translateError(e))}
   if(room&&op!=='state')resync=true
   if(op==='state'&&!room)stage.innerHTML=btn('resume','Yhdistä uudelleen')+home
  }finally{
@@ -246,18 +254,18 @@ document.addEventListener('submit',e=>{
  const {name,code,title,artist}=values
  const face=faces.indexOf(values.face)
  if(form.id==='join')return request('join',{name,face,code,role:screenMode?'display':'player'})
- if(form.id==='create'){
-  const settings={mode:values.mode}
-  for(const k of ['max','rounds','listen','pick','guess'])settings[k]=Number(values[k])
-  for(const k of ['approve','bonus','duplicates'])settings[k]=!!values[k]
-  const deck=Object.values(topics).flatMap((t,i)=>values['pack'+i]?t:[]).filter(t=>!custom().off?.includes(t))
-  if(deck.length<settings.rounds)return tell('Valitse lisää kategorioita.')
+ if(form.id==='create'||form.id==='rematch'){
+  const {settings,deck,packsOn}=readRules(form)
+  if(deck.length<Math.max(settings.rounds,1))return tell('Valitse lisää kategorioita.')
+  setLocal('lastPacks',packsOn)
+  if(form.id==='rematch'){modal.close();return request('rematch',{settings,deck})}
   return request('create',{name,face,settings,deck,role:values.play?'player':'director'})
  }
- if(form.id==='song')return request('song',{title,artist})
+ if(form.id==='pace'){modal.close();return request('pace',{settings:readRules(form,true).settings})}
+ if(form.id==='song'){rememberDraft();return request('song',{title,artist})}
  if(form.id==='vote'){
   if(Object.values(values).some(x=>!x))return tell('Valitse ensin pelaaja.')
-  if(new Set(Object.values(values)).size!==Object.keys(values).length)return tell('Valitse jokainen pelaaja vain kerran.')
+  if(!room.settings.hide&&new Set(Object.values(values)).size!==Object.keys(values).length)return tell('Valitse jokainen pelaaja vain kerran.')
   request('vote',{votes:values})
  }
 })
@@ -267,6 +275,22 @@ document.addEventListener('click',e=>{
  const {action:a,id}=button.dataset
  modal.close()
  switch(a){
+ case 'preset':return applyRules({...standard,...presets[+id][1]},[0],+id)
+ case 'reset':return applyRules()
+ case 'saveProfile':return saveProfile()
+ case 'removeProfile':profiles.splice(+id,1);setLocal('profiles',profiles);$('#presets').innerHTML=presetButtons();return
+ case 'loadProfile':return applyRules({...standard,...profiles[id].settings},profiles[id].packsOn,-1)
+ case 'edit':editing=true;paint();return
+ case 'undoEdit':try{const old=sessionStorage.getItem('saved/'+draftKey());if(old)sessionStorage.setItem(draftKey(),old)}catch{}editing=false;paint();return
+ case 'device':return deviceOptions()
+ case 'paceForm':
+  modal.innerHTML='<h3>Pelin tahti</h3>'+form('pace',rulesForm(room.settings,'pace'),'Tallenna muutokset')+link('cancel','Peruuta')
+  return modal.showModal()
+ case 'newRules':
+  modal.innerHTML='<h3>Uusi peli samassa huoneessa</h3><p>Edellisen pelin tulokset poistuvat, kun palaatte aulaan.</p>'+form('rematch',rulesForm(room.settings,'rematch',getLocal('lastPacks',[0])),'Palaa aulaan')+link('cancel','Peruuta')
+  return modal.showModal()
+ case 'askReplay':return confirmAction('rematch','Nollataanko pisteet ja biisit? Pelaajat ja pelikoodi säilyvät.')
+ case 'askSkip':return confirmAction('skip','Ohitetaanko biisi? Sitä ei lasketa pisteisiin eikä tilastoihin.')
  case 'resume':watchId=saved();return refresh()
  case 'full':return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
  case 'select':
@@ -278,10 +302,10 @@ document.addEventListener('click',e=>{
  case 'copy':return copy(room.artist+' '+room.title)
  case 'askClose':return confirmAction('close','Suljetaanko peli kaikilta ja poistetaanko huoneen tiedot?')
  case 'askLeave':return confirmAction('leave','Poistutko pelistä? Et pääse takaisin samaan huoneeseen.')
- case 'askKick':return confirmAction('kick','Poistetaanko '+nameOf(id)+'?',id)
+ case 'askKick':return confirmAction('kick','Poistetaanko pelaaja '+nameOf(id)+'?',id)
  case 'askTransfer':return confirmAction('transfer','Siirretäänkö isännyys pelaajalle '+nameOf(id)+'?',id)
- case 'askListen':return confirmAction('listen','Jatketaanko ilman puuttuvia valintoja? Mukana täytyy olla ainakin kolme biisiä.')
- case 'askShow':return confirmAction('show','Jatketaanko ilman puuttuvia vastauksia?')
+ case 'askListen':return confirmAction('listen','Kaikki eivät ole vielä valinneet biisiä. Jatketaanko silti?')
+ case 'askShow':return confirmAction('show','Kaikki eivät ole vielä vastanneet. Jatketaanko silti?')
  case 'cancel':return
  default:request(a,{pid:id})
  }

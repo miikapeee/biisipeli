@@ -26,7 +26,7 @@ h1,h2,h3,.brand{font-family:"Arial Black","Segoe UI",Arial,sans-serif}
 h1{font-size:clamp(86px,9.3vw,138px);font-weight:1000;line-height:.87;letter-spacing:-.08em;transform:skew(-8deg);margin:24px 0 28px}
 em{color:var(--pink);font-style:normal}
 p{font-size:18px;color:var(--muted);max-width:420px;line-height:1.55}
-.facts{font-size:15px;margin:20px 0 32px;gap:9px;font-weight:600}
+.facts{flex-wrap:wrap;font-size:15px;margin:20px 0 32px;gap:9px;font-weight:600}
 .facts svg{color:var(--purple)}
 .facts i{background:#897c9f;width:4px;height:4px;border-radius:50%;margin:0 6px}
 .menu{max-width:415px;display:grid;gap:14px}

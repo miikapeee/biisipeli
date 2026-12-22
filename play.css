@@ -1,0 +1,101 @@
+body:not(.tv) header{height:74px}
+#stage{width:min(92%,568px);gap:14px;padding-bottom:38px}
+#status{max-width:45%;overflow-wrap:anywhere}
+#rules,dialog form,.scene,.answer,.host-settings{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#rules details{padding-block:9px}
+#rules small,dialog small{display:block;color:var(--muted);font-size:14px}
+#stage #create{gap:12px}
+#stage .presets{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#stage .presets button{display:grid;gap:5px;padding:13px 3px;font-size:15px}
+#stage .presets small{font-size:13px}
+#stage button[aria-pressed=true]{background:#4b336d;outline:2px solid var(--pink);outline-offset:-2px}
+#stage .phase{display:flex;align-items:center;gap:10px;padding:4px 0 12px;border-bottom:1px solid var(--line);font-size:16px}
+#stage .phase strong{color:var(--purple)}
+#stage .phase span{margin-left:auto;font-weight:600}
+#stage .compact{min-height:44px;padding:6px 12px;font-size:14px}
+#stage .topic{font-size:16px;color:var(--muted);max-width:440px;margin:auto}
+#stage .count{display:flex;align-items:center;justify-content:center;gap:10px}
+#stage #time{font-size:16px;background:#ff80ab14;border-radius:20px;padding:8px 18px;font-weight:700}
+.scene{align-content:start;gap:18px}
+.scene h2{font-size:clamp(32px,5vw,46px);line-height:1.13}
+.scene .question{font-size:clamp(26px,4vw,36px);margin:7px auto;max-width:510px}
+#stage .scene .tag{font-weight:750;color:#c7afff;letter-spacing:1.6px;text-transform:uppercase;font-size:13px}
+#stage .scene .track p{font-size:21px;margin-top:5px}
+#stage .scene .primary{min-height:58px;line-height:1.2}
+#stage .scene form{gap:18px}
+#stage .scene form label{font-weight:650}
+#stage .scene form input{font-weight:400}
+#stage .scene .panel h3{font-size:18px}
+#stage .scene form .panel h3{font-size:28px;line-height:1.15}
+#stage .scene form .panel{padding-block:20px}
+#stage .scene .choose{margin-top:20px}
+#stage .scene .choose button{min-height:64px;display:block;padding:12px 4px;overflow-wrap:anywhere}
+#stage .scene .choose button[aria-pressed=true]::after{content:" ✓";color:var(--pink)}
+#stage .scene .record{margin:8px auto;width:clamp(100px,17vh,155px)}
+#stage .playtools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+#stage .playtools button{font-size:15px;padding-inline:5px}
+.locked,.feedback{background:#70edbd13;border-radius:18px;padding:20px 14px;font-size:21px;color:#8ef1ca}
+#stage .feedback small,#stage .locked small{margin-top:5px}
+#stage .feedback{font-weight:700}
+#stage .feedback:not(.win){color:var(--cream);background:#ffffff0b}
+#stage .feedback small{font-weight:500}
+#stage .rank{display:flex;align-items:center;text-align:left;gap:10px;min-height:66px}
+#stage .rank+.rank{border-top:1px solid var(--line)}
+#stage .rank>div{flex:1}
+#stage .rank b:first-child{color:var(--purple);min-width:25px}
+#stage .rank.mine strong{color:var(--pink)}
+#stage .rank b:last-child{font-size:21px}
+#stage .rank small{font-size:13px;color:var(--muted)}
+#stage .scene-board .rank{animation:rank-in .35s ease-out both}
+@keyframes rank-in{from{transform:translateY(7px);opacity:.2}}
+#stage .scene-final details details{margin:8px auto;padding:6px 12px}
+#stage .scene-final details p{font-size:15px;margin:10px auto}
+#stage .scene-final .big{font-size:70px}
+#stage .controls .plain{color:var(--muted);width:auto}
+#stage .reveal{position:relative}
+#stage .suspense{position:absolute;inset:0;pointer-events:none;color:var(--pink);padding:24px;font-size:26px;opacity:0;animation:hold var(--wait) ease-in-out}
+#stage .answer{animation:unveil .35s var(--wait) both}
+@keyframes hold{0%,100%{opacity:0}25%,75%{opacity:1;transform:scale(1.25)}}
+@keyframes unveil{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+dialog{max-width:min(95vw,560px)}
+dialog summary{font-size:16px}
+dialog form{margin-top:16px}
+@media(min-width:900px){
+ body.tv #stage{width:min(93%,1460px);font-size:24px}
+ .tv #stage .tvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,30%);gap:48px;align-items:start}
+ .tv #stage aside{background:#1c1832bc;border:1px solid var(--line);border-radius:24px;text-align:left;padding:22px}
+ .tv #stage aside h3{color:var(--purple);font-size:25px}
+ .tv #stage .phase,.tv #stage .phase span,.tv #stage .topic,.tv #stage .scene .tag{font-size:clamp(20px,1.8vw,30px);max-width:none}
+ .tv #stage #time{font-size:28px}
+ .tv #stage .scene .record{width:clamp(170px,23vh,320px)}
+ .tv #stage .scene h2{font-size:clamp(48px,5vw,92px)}
+ .tv #stage .scene .track p{font-size:36px}
+ .tv #stage .scene-board,.tv #stage .scene-final{width:min(850px,100%);margin:auto}
+ .tv #stage .rank b:last-child,.tv #stage .rank strong{font-size:clamp(20px,1.7vw,34px)}
+ .tv #stage .rank small{font-size:18px}
+ .tv.lightshow:not(.still){background-size:140% 140%;animation:tvglow 16s ease infinite alternate}
+ @keyframes tvglow{to{background-position:90% 80%}}
+}
+@media(max-width:390px){
+ #stage .phase,#stage .phase span{font-size:14px}
+ #stage .phase{gap:5px}
+ #stage .phase button{padding-inline:7px}
+ #stage .controls button{padding-inline:8px}
+ #stage .presets button{font-size:14px}
+ #stage .playtools{grid-template-columns:1fr 1fr}
+ #stage .playtools button:only-child{grid-column:span 2}
+ #stage .rank{gap:4px}
+}
+#stage .suspense span{display:inline-block;font-size:clamp(24px,6vw,46px);margin:0 2px;animation:bounce .5s ease-in-out alternate 3}
+@keyframes bounce{to{transform:translateY(-12px) rotate(10deg)}}
+#stage .suspense{overflow:hidden;padding-inline:0}
+#stage .rank b:last-child{white-space:nowrap}
+#stage .topic{line-height:1.35}
+@media(max-height:760px) and (max-width:720px){
+ #stage .scene{gap:12px}
+ #stage .scene .record{width:84px}
+ #stage .scene h2{font-size:28px}
+ #stage .scene form .panel h3{font-size:23px}
+ #stage .scene .track p{font-size:18px}
+ body:not(.tv) header{height:60px}
+}

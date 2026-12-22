@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),assert=require('assert/strict')
+const automatic=process.argv.includes('auto')
 const live=process.argv.includes('live'),pages=process.argv.includes('pages'),all=process.argv.includes('all')
 ;(async()=>{
  const send=live?null:await require('./db.cjs')()
@@ -31,8 +32,26 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  const snap=async(p,n)=>{assert(await p.evaluate(()=>innerWidth>=document.documentElement.scrollWidth),'overflow '+n)}
  await h.goto(site+'moninpeli.html?multi')
  await h.fill('input[name=name]','Aino')
+ await h.locator('[data-action=preset]').nth(2).click()
+ assert.equal(await h.inputValue('[name=rounds]'),'10')
+ await h.locator('[data-action=preset]').nth(1).click()
+ assert.equal(await h.inputValue('[name=rounds]'),'5')
+ await h.getByText('Tallenna omat asetukset',{exact:true}).click()
+ await h.fill('#profileName','Oma ilta')
+ await click(h,'saveProfile')
+ await h.getByText('Tallennetut asetukset',{exact:true}).click()
+ await click(h,'loadProfile')
  await h.selectOption('[name=rounds]','1')
- if(all)await h.selectOption('[name=mode]','all')
+ await h.getByText('Automaattinen eteneminen',{exact:true}).click()
+ assert.equal(await h.isChecked('[name=autoListen]'),false)
+ if(!automatic){
+ await h.uncheck('[name=auto]')
+ await h.uncheck('[name=autoReveal]')
+ }
+ if(all){
+  await h.getByText('Pelin kulku',{exact:true}).click()
+  await h.selectOption('[name=mode]','all')
+ }
  await submit(h)
  await h.waitForSelector('.pin')
  const url=await h.evaluate(()=>invite())
@@ -53,21 +72,35 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  }
  console.log('Approved')
  await snap(d,'display')
- await click(h,'draw');await click(h,'pick')
+ await click(h,'draw')
+ if(automatic)await h.waitForSelector('#song')
+ else await click(h,'pick')
  for(let [i,p] of [h,a,b].entries()){
  await sync(p)
  await p.fill('[name=title]','Testi '+i)
  await p.fill('[name=artist]','Artisti')
  await submit(p)
+ if(!i){await click(h,'edit');assert.equal(await h.inputValue('[name=title]'),'Testi 0');await submit(h)}
  }
  await sync(h)
  if(live){
   assert.equal(await h.evaluate(()=>JSON.stringify(room).includes('Testi 1')),false)
   assert.equal(await d.evaluate(()=>room.playing),false)
  }
- await click(h,'listen')
+ if(automatic)await h.waitForSelector('.record')
+ else await click(h,'listen')
  await a.reload();await a.waitForSelector('.record')
  await click(h,'timer');await click(h,'pause');await click(h,'pause')
+ assert(await h.evaluate(()=>clockPlan(room)[1]===null))
+ // Simulate an expired listening timer on the host without changing server time.
+ assert(await h.evaluate(()=>{
+  const prev=offset
+  offset+=200000
+  tick()
+  const manual=room.phase==='listen'&&!autoKey&&document.querySelector('#time').textContent==='Aika päättyi'
+  offset=prev
+  return manual
+ }))
  for(let k=1;k<=3;k++){
  await click(h,'heard')
  if(all&&k<3)continue
@@ -76,22 +109,29 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  await snap(p,'vote'+group.indexOf(p))
  if(all){
  for(let el of await p.locator('select.vote').all()){
- const pid=await el.evaluate(el=>room.people[+room.tracks[+el.name-1].title.at(-1)].id)
+ const pid=await el.evaluate(el=>{const target=room.people[+room.tracks[+el.name-1].title.at(-1)].id;return target===room.me?room.options.find(x=>x!==room.me):target})
  await el.selectOption(pid)
  }
  }else if(await p.locator('.choose').count()){
- const id=await p.evaluate(()=>room.people[+room.title.at(-1)].id)
+ const id=await p.evaluate(()=>{const target=room.people[+room.title.at(-1)].id;return target===room.me?room.options.find(x=>x!==room.me):target})
  await p.click('[data-id="'+id+'"][data-action=select]')
  }
  await submit(p)
  }
- await sync(h);await click(h,'show')
+ await sync(h)
+ if(automatic)await h.waitForFunction(()=>room.phase!=='vote')
+ else await click(h,'show')
  }
- for(let k=1;k<=3;k++)await click(h,'next')
+ if(automatic)await h.waitForSelector('.scene-board',{timeout:35000})
+ else for(let k=1;k<=3;k++)await click(h,'next')
  await click(h,'end')
  await sync(d)
  await snap(d,'board')
  assert.deepEqual(await d.evaluate(()=>room.people.filter(x=>x.role==='player').map(x=>x.points)),[2,2,2])
+ await click(h,'askReplay');await click(h,'rematch')
+ await sync(d)
+ assert.equal(await d.evaluate(()=>room.total),3)
+ assert.equal(await h.evaluate(()=>invite()),url)
  assert.deepEqual(errs,[])
  await click(h,'askClose');await click(h,'close')
  console.log('Passed',live,all)

@@ -5,6 +5,13 @@ const key='biisipeli.v1'
 let data
 try{data=JSON.parse(localStorage.getItem(key))}catch{}
 data??={custom:[],off:[],teams:[],past:[],sound:true,motion:true}
+data.off=currentExclusions(data.off)
+function lastRoom(){
+ try{
+  const time=Number(localStorage.getItem('kb-last-active'))
+  return localStorage.getItem('kenen-online-v1')&&Date.now()-time<7200000
+ }catch{return false}
+}
 let g=data.game,screen='home',timer,ctx,toastId,warning=false
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function toast(t){
@@ -53,7 +60,7 @@ function home(){
  <h1>Kenen<br><em>biisi?</em></h1>
  <p>Valitkaa biisit salaa ja arvatkaa, kuka valitsi minkäkin.</p>
  <div class="facts">${icon('users')} 3–20 pelaajaa <i></i>${icon('phone')} Yksi tai monta laitetta</div>
- <div class="menu">${g?go('resume','Jatka peliä'):''}${btn('new',icon('play')+' Yksi laite'+icon('arrow'),g?'secondary':'primary')}
+ <div class="menu">${lastRoom()?go('reconnect','Palaa moninpeliin'):''}${g?go('resume','Jatka peliä'):''}${btn('new',icon('play')+' Yksi laite'+icon('arrow'),g?'secondary':'primary')}
  <div class="twins">${btn('multi',icon('users')+'Luo moninpeli')}${btn('join',icon('phone')+'Liity peliin')}</div>
  <div class="twins">${btn('help',icon('book')+'Peliohjeet')}${btn('bank',icon('stack')+'Kategoriat')}</div>
  ${btn('display','Avaa yhteinen näyttö','link')}
@@ -75,13 +82,13 @@ function setup(){
  return tag('2 / 2 • Uusi peli')+head('Pelin asetukset')+panel(
  select('rounds','Kierroksia',Array.from({length:21},(_,i)=>[i,i===0?'Rajaton':({3:'3 • Pika',5:'5 • Normaali',10:'10 • Bileilta'})[i]||i]),g.rounds)+
  secs('listen','Kuunteluaika',[15,30,45,60,90])+
- select('mode','Arvaukset',[['all','Lopuksi'],['each','Joka biisin jälkeen']],g.mode))+
+ select('mode','Arvaukset',[['all','Lopuksi'],['each','Jokaisen biisin jälkeen']],g.mode))+
  `<details open><summary>Kategoriapaketit</summary>${Object.entries(packList()).map(([k,v],i)=>check('k'+i,k+' · '+v.filter(t=>!data.off.includes(t)).length,g.chosen.includes(k))).join('')}${btn('bank','Muokkaa kategorioita','link')}</details>
  <details><summary>Lisäasetukset</summary>${secs('pick','Valinta-aika',[30,60,90])}${secs('guess','Arvausaika',[10,20,30,60,90])}<small>Ajat ovat ohjeellisia. Musiikki pysäytetään itse.</small>
- ${check('bonus','Bonuspisteet',g.bonus)}${check('duplicates','Salli sama biisi useasti',g.duplicates)}${check('reroll','Salli uudelleenarvonta',g.reroll)}${check('motion','Animaatiot',data.motion)}${check('sound','Ääniefektit',data.sound)}</details>`+go('start','Aloita peli')+back('players')
+ ${check('bonus','Bonuspisteet',g.bonus)}${check('duplicates','Salli sama biisi useamman kerran',g.duplicates)}${check('reroll','Salli uudelleenarvonta',g.reroll)}${check('motion','Animaatiot',data.motion)}${check('sound','Ääniefektit',data.sound)}</details>`+go('start','Aloita peli')+back('players')
 }
 function bank(){
- return head('Kategoriat','Valitse tehtävät, jotka voivat tulla arvontaan tulevissa peleissä.')+
+ return head('Kategoriat','Valitse seuraavissa peleissä käytettävät tehtävät.')+
  `<form id="custom">${input('topic','Oma kategoria',150)}<button class="primary">Lisää</button></form>`+
  Object.entries({Omat:data.custom,...packs}).map(([k,v],i)=>`<details ${i===data.open?'open':''}><summary>${k} · ${v.length}</summary>${v.map((t,j)=>`<div class="row">${check('topic-'+i+'-'+j,esc(t),!data.off.includes(t))}${i?'':btn('edit'+j,'Muokkaa','link')+btn('remove'+j,'×','x')}</div>`).join('')}</details>`).join('')+back(g?.phase==='setup'?'setup':'home')
 }
@@ -90,7 +97,7 @@ function clock(){
  return `<div class="clock"><output id="time"></output>${screen==='listen'?btn('tick',g.end?'Tauko':'Käynnistä ajastin','secondary'):''}</div>`
 }
 const title=s=>`<h3>${esc(s.title)}</h3><span>${esc(s.artist)}</span>`
-const hand=()=>tag(`${g.phase==='pass'?'Biisin valinta':'Arvaus'} • ${g.turn+1} / ${g.players.length}`)+head('Anna laite pelaajalle')+
+const hand=()=>tag(`${g.phase==='pass'?'Biisin valinta':'Arvaus'} • ${g.turn+1} / ${g.players.length}`)+head('Seuraavana vuorossa')+
  `<div class="big">${g.players[g.turn].face}</div>${head(esc(g.players[g.turn].name),'Muut katsovat poispäin.')}`+go('ready','Olen valmis')
 function choose(){
  return tag(person(g.turn))+head('Valitse biisi',esc(g.topic))+
@@ -105,7 +112,7 @@ function listen(){
 }
 function guess(){
  const p=g.turn,one=g.mode==='each'
- return tag(person(p))+head('Kenen biisi?',one?'Valitse biisin valinnut pelaaja.':'Yhdistä jokainen pelaaja yhteen biisiin. Voit vaihtaa valintoja ennen lukitusta.')+
+ return tag(person(p))+head('Kenen biisi?',one?'Kuka valitsi tämän biisin?':'Yhdistä jokainen pelaaja yhteen biisiin. Voit vaihtaa valintoja ennen lukitusta.')+
  g.songs.map((s,k)=>one&&k!==g.idx?'':panel(title(s)+`<select aria-label="Biisin ${k+1} valitsija" data-v="${k}" ${p===s.p?'disabled':''}>
  <option value="">Valitse pelaaja</option>${g.players.map((_,i)=>i===p&&p!==s.p?'':`<option value="${i}" ${g.votes[p][k]===i?'selected':''}>${i===p?'Oma biisi':person(i)}</option>`).join('')}</select>`)).join('')+
  (g.guess?clock():'')+go('lock','Lukitse arvaukset')
@@ -113,7 +120,7 @@ function guess(){
 function reveal(){
  const k=g.idx,s=g.songs[k],v=g.votes
  const count=v.filter((r,i)=>i!==s.p&&r[k]===s.p).length
- return tag(`Paljastus ${k+1} / ${v.length}`)+title(s)+`<div class="pop">${head(person(s.p),`${count} / ${v.length-1} arvasi oikein`)}
+ return tag(`Paljastus ${k+1} / ${v.length}`)+title(s)+`<div class="pop">${head(person(s.p),`Oikeita arvauksia ${count}/${v.length-1}`)}
  ${panel(v.map((r,i)=>i===s.p?'':`<div class="row"><strong>${person(i)}</strong><span>${person(r[k])}</span><b class="${r[k]===s.p?'yes':'no'}">${r[k]===s.p?'+1':'×'}</b></div>`).join(''))}</div>`+go('revealNext',k+1===v.length?'Pistetilanne':'Seuraava paljastus')
 }
 function awards(totals,pair){
@@ -147,7 +154,7 @@ function updateTime(){
  const el=$('#time')
  if(!el)return
  const left=g.end?Math.max(0,Math.ceil((g.end-Date.now())/1000)):g.left
- el.textContent=left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Aika täynnä!'
+ el.textContent=left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Aika päättyi'
  if(!left&&g.end){g.end=0;g.left=0;save();sound(880);if(screen==='listen')$('[data-a=tick]').textContent='Uudestaan'}
 }
 function render(page=g.phase){
@@ -193,8 +200,8 @@ function draw(){
 }
 function start(){
  g.deck=mix(Object.entries(packList()).flatMap(([k,v])=>v.filter(t=>enabled(k,t))))
- if(!g.deck.length)return toast('Valitse vähintään yksi tehtäviä sisältävä paketti.')
- if(g.rounds>g.deck.length)return toast('Valitse lisää tehtäviä tai vähemmän kierroksia.')
+ if(!g.deck.length)return toast('Valitse paketti, jossa on tehtäviä.')
+ if(g.rounds>g.deck.length)return toast('Lisää tehtäviä tai vähennä kierroksia.')
  data.teams=[structuredClone(g.players),...data.teams.filter(t=>JSON.stringify(t)!==JSON.stringify(g.players))].slice(0,5)
  draw()
 }
@@ -204,10 +211,18 @@ async function copy(t){
 }
 
 function action(a){
+ if(a==='reconnect'){location.href='./moninpeli.html?resume';return}
  if(['multi','join','display'].includes(a)){location.href='./moninpeli.html?'+a;return}
  const i=Number(a.match(/\d+$/)?.[0])
  if(a==='close')return modal.close()
- if(a==='help')return pop('Peliohjeet',`<ol><li>Lisätkää pelaajat ja valitkaa kategoriapaketit.</li><li>Lukekaa tehtävä yhdessä. Jokainen syöttää vuorollaan salaa kappaleen ja artistin.</li><li>Soittakaa sekoitetut biisit itse musiikkisovelluksesta. Ajastin on muistutus.</li><li>Arvatkaa jokaisen biisin jälkeen tai kaikki lopuksi. Lopuksi arvatessa jokaiselle jää yksi biisi. Valinta siirtyy, jos valitsette saman pelaajan uudelleen.</li><li>Oikeasta arvauksesta saa pisteen. Omasta biisistä ei saa pisteitä.</li></ol><p>Bonustilassa täydellisestä kierroksesta saa +2, yksin oikein arvatusta kappaleesta +1 ja tunnistamatta jääneestä omasta valinnasta +1.</p><small>Peli tallentaa tiedot vain tähän selaimeen. Etusivulle pääset yläkulman logosta.</small>${btn('close','Selvä','primary')}`)
+ if(a==='help')return pop('Peliohjeet',`<p><b>Yksi laite</b> · Lisätkää pelaajat ja kierrättäkää laitetta vuorotellen. Muut katsovat poispäin.</p>
+ <p><b>Moninpeli</b> · Isäntä luo huoneen. Muut liittyvät omilla puhelimillaan QR-koodilla tai pelikoodilla. Samalla koodilla voi yhdistää myös yhteisen näytön.</p>
+ <ol><li>Lukekaa tehtävä. Jokainen valitsee salaa biisin ja kirjoittaa sen nimen sekä artistin.</li>
+ <li>Peli sekoittaa biisit. Isäntä kopioi hakutekstin, soittaa biisin musiikkisovelluksesta ja pysäyttää sen itse. Oletuksena isäntä päättää, milloin kuuntelu päättyy.</li>
+ <li>Arvatkaa, kuka valitsi minkäkin biisin. Vastatkaa joko heti kunkin biisin jälkeen tai kierroksen lopussa.</li>
+ <li>Omasta biisistä ei saa pisteitä. Jos peli pyytää arvaamaan myös oman biisin kohdalla, valitse kuka tahansa. Näin muut eivät huomaa, että biisi oli sinun.</li>
+ <li>Oikeasta arvauksesta saa oletuksena yhden pisteen. Eniten pisteitä kerännyt voittaa.</li></ol>
+ <small>Yhden laitteen peli tallentuu tähän selaimeen. Moninpelissä tiedot tallentuvat väliaikaisesti Supabaseen.</small>${btn('close','Selvä','primary')}`)
  if(a==='audio'){data.sound=!data.sound;tools();save();if($('#sound'))$('#sound').checked=data.sound;return}
  if(a==='home'){conceal();return render('home')}
  if(a==='new'&&g&&!['final','players'].includes(g.phase))return pop('Aloitetaanko alusta?',`<p>Keskeneräinen peli poistuu.</p>${btn('restart','Aloita uusi peli','primary')}${btn('close','Peruuta','link')}`)

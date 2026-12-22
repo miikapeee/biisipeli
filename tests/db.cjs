@@ -2,7 +2,7 @@ const {PGlite}=require('@electric-sql/pglite')
 const fs=require('node:fs')
 module.exports=async()=>{
  const db=new PGlite()
- const sql=fs.readFileSync('supabase/setup.sql','utf8').split('-- Supabase:')[0]+'commit;'
+ const sql=fs.readFileSync('supabase/setup.sql','utf8').split('-- Supabase:')[0]+'commit;'+fs.readFileSync('supabase/upgrade-v2.sql','utf8')
  await db.exec("create role anon;create role authenticated;create schema auth;create function auth.uid() returns uuid language sql as $$select current_setting('app.uid')::uuid$$;"+sql)
  let pending=Promise.resolve()
  return function send(uid,op,args={}){
@@ -49,5 +49,6 @@ if(require.main===module)module.exports().then(async send=>{
  room=await act(0,'end')
  assert.equal(room.people[0].points,4)
  console.log('SQL ok',room.phase)
+ await require('./rounds.cjs')(send)
 }).catch(e=>{console.error(e.message,e.where,e.position);process.exitCode=1})
 

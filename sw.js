@@ -1,4 +1,4 @@
-const cache='biisipeli-v2'
+const cache='biisipeli-v3'
 const files=['./','./index.html','./style.css','./app.js','./game.js','./topics.js','./manifest.webmanifest','./icon.svg','./cover.svg','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(cache)
  .then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))
