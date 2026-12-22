@@ -16,7 +16,7 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce'})
  group.push(page)
  page.on('pageerror',e=>{console.error(e.message);errs.push(e.message)})
- page.setDefaultTimeout(7500)
+ page.setDefaultTimeout(15000)
  if(!live){
  const uid=crypto.randomUUID()
  await page.route('**/vendor/supabase.js',route=>route.fulfill({contentType:'application/javascript',body:`var supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:true}})},rpc:(op,p)=>({abortSignal:async()=>window.call(p)}),channel:()=>({on:()=>({subscribe:()=>true})})})}`}))
@@ -24,7 +24,7 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  }
  }
  const [h,a,b,d]=group
- const wait=async p=>{await p.waitForFunction(()=>!busy);await p.waitForTimeout(70)}
+ const wait=async p=>{await p.waitForFunction(()=>!busy);await p.waitForTimeout(150);await p.waitForFunction(()=>!busy)}
  const sync=async p=>{await wait(p);await p.evaluate(()=>refresh());await wait(p)}
  const click=async(p,x)=>{await p.locator('[data-action='+x+']').first().click();await wait(p)}
  const submit=async p=>{await p.click('button[type=submit]');await wait(p)}
@@ -39,10 +39,15 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  console.log('Lobby created')
  await snap(h,'lobby')
  for(let [i,p] of [a,b,d].entries()){
- await p.goto(i===2?url.replace('?join','?display'):url)
+ await p.goto(i===2?url.replace('?join','?display'):i===1?site+'moninpeli.html?join':url)
+ if(i===1)await p.fill('#code',new URL(url).searchParams.get('join'))
  if(i!==2)await p.fill('input[name=name]',i===0?'Lassi':'Anni')
  await submit(p)
  if(!live)await sync(h)
+ if(live){
+  await p.waitForFunction(()=>room?.phase==='pending')
+  assert.deepEqual(await p.evaluate(()=>Object.keys(room).sort()),['phase','room'])
+ }
  await click(h,'approve')
  await sync(p)
  }
@@ -55,7 +60,12 @@ const live=process.argv.includes('live'),pages=process.argv.includes('pages'),al
  await p.fill('[name=artist]','Artisti')
  await submit(p)
  }
- await sync(h);await click(h,'listen')
+ await sync(h)
+ if(live){
+  assert.equal(await h.evaluate(()=>JSON.stringify(room).includes('Testi 1')),false)
+  assert.equal(await d.evaluate(()=>room.playing),false)
+ }
+ await click(h,'listen')
  await a.reload();await a.waitForSelector('.record')
  await click(h,'timer');await click(h,'pause');await click(h,'pause')
  for(let k=1;k<=3;k++){

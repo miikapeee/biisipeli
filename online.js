@@ -167,7 +167,9 @@ function paint(){
 }
 function schedule(){
  clearTimeout(poll)
- if(watchId)poll=setTimeout(refresh,realtime?16000:3500)
+ // Recheck the lobby even if the first change arrived before the subscription.
+ const joining=['pending','lobby'].includes(room?.phase)
+ if(watchId)poll=setTimeout(refresh,joining?3000:realtime?16000:3500)
 }
 function refresh(){
  if(!watchId||document.hidden)return
@@ -179,6 +181,7 @@ function subscribe(){
  channel=sup.channel('game-'+watchId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'biisi_updates',filter:'id=eq.'+watchId},refresh).subscribe(s=>{
   realtime=s==='SUBSCRIBED'
   if(realtime)refresh()
+  else schedule()
  })
 }
 async function request(op,args={}){
@@ -211,7 +214,7 @@ async function request(op,args={}){
   if(data.error)throw Error(data.error)
   room=data
   watchId=room.room;remember(watchId)
-  history.replaceState(null,'','?resume')
+  if(location.search!=='?resume')history.replaceState(null,'','?resume')
   subscribe()
   if(room.clock)offset=room.clock-(start+Date.now())/2
   statusEl.textContent=room.host?'👑 Isäntä':room.phase==='pending'?'Odotetaan':room.playing?find(room.me)?.name:'Yhteinen näyttö'
